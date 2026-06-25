@@ -19,6 +19,6 @@ struct SettingsView: View {
                 HotkeySettingsView(presetStore: presetStore)
             }
         }
-        .frame(width: 550, height: 400)
+        .frame(width: 680, height: 460)
     }
 }

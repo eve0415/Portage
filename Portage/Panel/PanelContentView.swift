@@ -17,6 +17,8 @@ struct PanelContentView: View {
         VStack(alignment: .leading, spacing: 0) {
             if !presetStore.presets.isEmpty {
                 SectionHeader(title: "Presets")
+                    .padding(.top, 4)
+
                 ForEach(presetStore.presets) { preset in
                     PresetRow(preset: preset) {
                         Task { await presetStore.activate(preset: preset) }
@@ -26,16 +28,20 @@ struct PanelContentView: View {
                 }
 
                 Divider()
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
             }
 
             SectionHeader(title: "Monitors")
+                .padding(.top, presetStore.presets.isEmpty ? 4 : 0)
+
             ForEach(monitorStore.monitors) { monitor in
                 MonitorRow(monitor: monitor, monitorStore: monitorStore)
                     .focused($focusedSection, equals: .monitor(monitor.edidUUID))
             }
         }
-        .padding(12)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
         .frame(width: 380)
         .onKeyPress(.escape) {
             onDismiss()
@@ -44,8 +50,9 @@ struct PanelContentView: View {
         .overlay(alignment: .bottom) {
             if let toast = toastState.currentToast {
                 ToastView(message: toast) { toastState.dismiss() }
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 12)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .animation(.snappy(duration: 0.25), value: toastState.currentToast?.id)
             }
         }
     }
@@ -56,10 +63,9 @@ private struct SectionHeader: View {
 
     var body: some View {
         Text(title)
-            .font(.caption)
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(.secondary)
-            .textCase(.uppercase)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 12)
             .padding(.bottom, 4)
     }
 }

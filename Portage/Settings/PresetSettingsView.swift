@@ -6,15 +6,23 @@ struct PresetSettingsView: View {
     @State private var selectedPresetID: UUID?
 
     var body: some View {
-        HSplitView {
-            VStack {
-                List(presetStore.presets, selection: $selectedPresetID) { preset in
-                    Text(preset.name)
-                        .tag(preset.id)
+        NavigationSplitView {
+            List(presetStore.presets, selection: $selectedPresetID) { preset in
+                NavigationLink(value: preset.id) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(preset.name)
+                        Text(
+                            "\(preset.assignments.count) monitor\(preset.assignments.count == 1 ? "" : "s")"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
                 }
-                .frame(minWidth: 180)
-
-                HStack {
+            }
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                HStack(spacing: 4) {
                     Button {
                         let preset = Preset(name: "New Preset")
                         presetStore.addPreset(preset)
@@ -33,19 +41,23 @@ struct PresetSettingsView: View {
                     .disabled(selectedPresetID == nil)
                     Spacer()
                 }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 4)
+                .buttonStyle(.borderless)
+                .padding(8)
+                .background(.bar)
             }
-
+        } detail: {
             if let id = selectedPresetID,
                let preset = presetStore.presets.first(where: { $0.id == id })
             {
-                PresetDetailView(preset: preset, presetStore: presetStore, monitorStore: monitorStore)
+                PresetDetailView(
+                    preset: preset,
+                    presetStore: presetStore,
+                    monitorStore: monitorStore
+                )
             } else {
                 ContentUnavailableView("Select a Preset", systemImage: "rectangle.stack")
             }
         }
-        .padding()
     }
 }
 
@@ -60,6 +72,7 @@ private struct PresetDetailView: View {
             Section("Preset") {
                 TextField("Name", text: $editedName)
                     .onAppear { editedName = preset.name }
+                    .onChange(of: preset.id) { editedName = preset.name }
                     .onSubmit {
                         var updated = preset
                         updated.name = editedName
@@ -68,36 +81,48 @@ private struct PresetDetailView: View {
             }
 
             Section("Monitor Assignments") {
-                ForEach(monitorStore.monitors) { monitor in
-                    let currentAssignment = preset.assignments.first(where: {
-                        $0.monitorEdidUUID == monitor.edidUUID
-                    })
-                    HStack {
-                        Text(monitor.displayName)
-                        Spacer()
-                        Picker("", selection: Binding(
-                            get: { currentAssignment?.targetInputValue ?? 0 },
-                            set: { newValue in
-                                var updated = preset
-                                updated.assignments.removeAll { $0.monitorEdidUUID == monitor.edidUUID }
-                                if newValue != 0, let mapping = monitor.inputMappings.first(where: { $0.ddcValue == newValue }) {
-                                    updated.assignments.append(
-                                        PresetAssignment(
-                                            monitorEdidUUID: monitor.edidUUID,
-                                            targetInputValue: newValue,
-                                            targetInputLabel: mapping.label
-                                        )
-                                    )
+                if monitorStore.monitors.isEmpty {
+                    Text("No monitors detected")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(monitorStore.monitors) { monitor in
+                        let currentAssignment = preset.assignments.first(where: {
+                            $0.monitorEdidUUID == monitor.edidUUID
+                        })
+                        LabeledContent(monitor.displayName) {
+                            Picker(
+                                "",
+                                selection: Binding(
+                                    get: { currentAssignment?.targetInputValue ?? 0 },
+                                    set: { newValue in
+                                        var updated = preset
+                                        updated.assignments.removeAll {
+                                            $0.monitorEdidUUID == monitor.edidUUID
+                                        }
+                                        if newValue != 0,
+                                           let mapping = monitor.inputMappings.first(where: {
+                                               $0.ddcValue == newValue
+                                           })
+                                        {
+                                            updated.assignments.append(
+                                                PresetAssignment(
+                                                    monitorEdidUUID: monitor.edidUUID,
+                                                    targetInputValue: newValue,
+                                                    targetInputLabel: mapping.label
+                                                )
+                                            )
+                                        }
+                                        presetStore.updatePreset(updated)
+                                    }
+                                )
+                            ) {
+                                Text("None").tag(UInt16(0))
+                                ForEach(monitor.inputMappings) { mapping in
+                                    Text(mapping.label).tag(mapping.ddcValue)
                                 }
-                                presetStore.updatePreset(updated)
                             }
-                        )) {
-                            Text("None").tag(UInt16(0))
-                            ForEach(monitor.inputMappings) { mapping in
-                                Text(mapping.label).tag(mapping.ddcValue)
-                            }
+                            .fixedSize()
                         }
-                        .frame(width: 150)
                     }
                 }
             }

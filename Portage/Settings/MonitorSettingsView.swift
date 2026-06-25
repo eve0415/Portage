@@ -5,19 +5,20 @@ struct MonitorSettingsView: View {
     @State private var selectedMonitorID: String?
 
     var body: some View {
-        HSplitView {
+        NavigationSplitView {
             List(monitorStore.monitors, selection: $selectedMonitorID) { monitor in
-                VStack(alignment: .leading) {
-                    Text(monitor.displayName)
-                        .font(.headline)
-                    Text(monitor.manufacturer)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                NavigationLink(value: monitor.edidUUID) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(monitor.displayName)
+                        Text(monitor.manufacturer)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
                 }
-                .tag(monitor.edidUUID)
             }
-            .frame(minWidth: 180)
-
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
+        } detail: {
             if let id = selectedMonitorID,
                let monitor = monitorStore.monitors.first(where: { $0.edidUUID == id })
             {
@@ -26,7 +27,6 @@ struct MonitorSettingsView: View {
                 ContentUnavailableView("Select a Monitor", systemImage: "display")
             }
         }
-        .padding()
     }
 }
 
@@ -37,24 +37,29 @@ private struct MonitorDetailView: View {
 
     var body: some View {
         Form {
-            Section("Display") {
+            Section("Display Info") {
                 TextField("Name", text: $editedName)
                     .onAppear { editedName = monitor.displayName }
-                    .onSubmit { monitorStore.updateDisplayName(monitorID: monitor.edidUUID, name: editedName) }
+                    .onChange(of: monitor.id) { editedName = monitor.displayName }
+                    .onSubmit {
+                        monitorStore.updateDisplayName(
+                            monitorID: monitor.edidUUID,
+                            name: editedName
+                        )
+                    }
                 LabeledContent("Manufacturer", value: monitor.manufacturer)
                 LabeledContent("Serial", value: monitor.alphanumericSerial)
                 if let current = monitor.currentInputValue {
                     let label = monitorStore.currentInputLabel(for: monitor) ?? "Unknown"
-                    LabeledContent("Current Input", value: "\(label) (\(current))")
+                    LabeledContent("Current Input", value: "\(label) (DDC \(current))")
                 }
             }
 
             Section("Input Mappings") {
                 ForEach(monitor.inputMappings) { mapping in
-                    HStack {
-                        Text(mapping.label)
-                        Spacer()
-                        Text("DDC: \(mapping.ddcValue)")
+                    LabeledContent(mapping.label) {
+                        Text("DDC \(mapping.ddcValue)")
+                            .monospacedDigit()
                             .foregroundStyle(.secondary)
                     }
                 }

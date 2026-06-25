@@ -5,24 +5,27 @@ struct MonitorRow: View {
     let monitorStore: MonitorStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
                 Image(systemName: "display")
+                    .font(.body)
                     .foregroundStyle(.secondary)
+
                 Text(monitor.displayName)
-                    .font(.system(.body, design: .rounded))
+
                 Spacer()
+
                 if let label = monitorStore.currentInputLabel(for: monitor) {
                     Text(label)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.quaternary, in: Capsule())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.white.opacity(0.06), in: Capsule())
                 }
             }
 
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 ForEach(monitor.inputMappings) { mapping in
                     InputChip(
                         label: mapping.label,
@@ -37,10 +40,10 @@ struct MonitorRow: View {
                     }
                 }
             }
-            .padding(.leading, 24)
+            .padding(.leading, 28)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 }
 
@@ -51,20 +54,24 @@ private struct InputChip: View {
 
     @State private var isHovered = false
 
+    private var chipFill: Color {
+        if isActive {
+            .accentColor
+        } else if isHovered {
+            .white.opacity(0.1)
+        } else {
+            .white.opacity(0.05)
+        }
+    }
+
     var body: some View {
         Button(action: onTap) {
             Text(label)
-                .font(.caption)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(
-                    isActive ? Color.accentColor.opacity(0.2) : (isHovered ? Color.secondary.opacity(0.1) : .clear),
-                    in: RoundedRectangle(cornerRadius: 4)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(isActive ? Color.accentColor : .clear, lineWidth: 1)
-                )
+                .font(.subheadline)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(chipFill, in: RoundedRectangle(cornerRadius: 6))
+                .foregroundStyle(isActive ? .white : .primary)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }

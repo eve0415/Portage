@@ -8,19 +8,28 @@ struct PresetRow: View {
 
     var body: some View {
         Button(action: onActivate) {
-            HStack {
-                Image(systemName: "rectangle.stack")
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                Image(systemName: "rectangle.stack.fill")
+                    .font(.body)
+                    .foregroundStyle(.tint)
+
                 Text(preset.name)
-                    .font(.system(.body, design: .rounded))
+
                 Spacer()
-                Text("\(preset.assignments.count) monitor\(preset.assignments.count == 1 ? "" : "s")")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+
+                Text(
+                    "\(preset.assignments.count) monitor\(preset.assignments.count == 1 ? "" : "s")"
+                )
+                .font(.subheadline)
+                .foregroundStyle(.tertiary)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(isHovered ? Color.accentColor.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(isHovered ? .white.opacity(0.08) : .clear)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }

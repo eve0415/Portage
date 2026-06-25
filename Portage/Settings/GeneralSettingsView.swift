@@ -6,20 +6,35 @@ struct GeneralSettingsView: View {
 
     var body: some View {
         Form {
-            Toggle("Launch at login", isOn: $launchAtLogin)
-                .onChange(of: launchAtLogin) { _, newValue in
-                    do {
-                        if newValue {
-                            try SMAppService.mainApp.register()
-                        } else {
-                            try SMAppService.mainApp.unregister()
+            Section("Startup") {
+                Toggle("Launch at login", isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { _, newValue in
+                        do {
+                            if newValue {
+                                try SMAppService.mainApp.register()
+                            } else {
+                                try SMAppService.mainApp.unregister()
+                            }
+                        } catch {
+                            launchAtLogin = SMAppService.mainApp.status == .enabled
                         }
-                    } catch {
-                        launchAtLogin = SMAppService.mainApp.status == .enabled
                     }
+            }
+
+            Section("About") {
+                LabeledContent("Version") {
+                    Text(
+                        Bundle.main.infoDictionary?["CFBundleShortVersionString"]
+                            as? String ?? "—"
+                    )
                 }
+                LabeledContent("Build") {
+                    Text(
+                        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
+                    )
+                }
+            }
         }
         .formStyle(.grouped)
-        .padding()
     }
 }

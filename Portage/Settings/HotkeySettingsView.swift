@@ -42,6 +42,5 @@ struct HotkeySettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .padding()
     }
 }
