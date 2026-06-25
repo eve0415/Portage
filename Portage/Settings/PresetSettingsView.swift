@@ -6,20 +6,23 @@ struct PresetSettingsView: View {
     @State private var selectedPresetID: UUID?
 
     var body: some View {
-        NavigationSplitView {
-            List(presetStore.presets, selection: $selectedPresetID) { preset in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(preset.name)
-                    Text(
-                        "\(preset.assignments.count) monitor\(preset.assignments.count == 1 ? "" : "s")"
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: 0) {
+            List(selection: $selectedPresetID) {
+                ForEach(presetStore.presets) { preset in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(preset.name)
+                        Text(
+                            "\(preset.assignments.count) monitor\(preset.assignments.count == 1 ? "" : "s")"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                    .tag(preset.id)
                 }
-                .padding(.vertical, 2)
-                .tag(preset.id)
             }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
+            .listStyle(.sidebar)
+            .frame(width: 200)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack(spacing: 4) {
                     Button {
@@ -44,20 +47,24 @@ struct PresetSettingsView: View {
                 .padding(8)
                 .background(.bar)
             }
-        } detail: {
-            if let id = selectedPresetID,
-               let preset = presetStore.presets.first(where: { $0.id == id })
-            {
-                PresetDetailView(
-                    preset: preset,
-                    presetStore: presetStore,
-                    monitorStore: monitorStore
-                )
-            } else {
-                ContentUnavailableView("Select a Preset", systemImage: "rectangle.stack")
+
+            Divider()
+
+            Group {
+                if let id = selectedPresetID,
+                   let preset = presetStore.presets.first(where: { $0.id == id })
+                {
+                    PresetDetailView(
+                        preset: preset,
+                        presetStore: presetStore,
+                        monitorStore: monitorStore
+                    )
+                } else {
+                    ContentUnavailableView("Select a Preset", systemImage: "rectangle.stack")
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .toolbar(removing: .sidebarToggle)
     }
 }
 

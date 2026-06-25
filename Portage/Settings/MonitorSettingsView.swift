@@ -5,28 +5,35 @@ struct MonitorSettingsView: View {
     @State private var selectedMonitorID: String?
 
     var body: some View {
-        NavigationSplitView {
-            List(monitorStore.monitors, selection: $selectedMonitorID) { monitor in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(monitor.displayName)
-                    Text(monitor.manufacturer)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        HStack(spacing: 0) {
+            List(selection: $selectedMonitorID) {
+                ForEach(monitorStore.monitors) { monitor in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(monitor.displayName)
+                        Text(monitor.manufacturer)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                    .tag(monitor.edidUUID)
                 }
-                .padding(.vertical, 2)
-                .tag(monitor.edidUUID)
             }
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
-        } detail: {
-            if let id = selectedMonitorID,
-               let monitor = monitorStore.monitors.first(where: { $0.edidUUID == id })
-            {
-                MonitorDetailView(monitor: monitor, monitorStore: monitorStore)
-            } else {
-                ContentUnavailableView("Select a Monitor", systemImage: "display")
+            .listStyle(.sidebar)
+            .frame(width: 200)
+
+            Divider()
+
+            Group {
+                if let id = selectedMonitorID,
+                   let monitor = monitorStore.monitors.first(where: { $0.edidUUID == id })
+                {
+                    MonitorDetailView(monitor: monitor, monitorStore: monitorStore)
+                } else {
+                    ContentUnavailableView("Select a Monitor", systemImage: "display")
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .toolbar(removing: .sidebarToggle)
     }
 }
 
