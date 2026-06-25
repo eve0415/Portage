@@ -1,0 +1,61 @@
+import SwiftUI
+
+struct MenuBarView: View {
+    let monitorStore: MonitorStore
+    let presetStore: PresetStore
+
+    var body: some View {
+        Section("Presets") {
+            ForEach(presetStore.presets) { preset in
+                Button(preset.name) {
+                    Task { await presetStore.activate(preset: preset) }
+                }
+            }
+            if presetStore.presets.isEmpty {
+                Text("No presets configured")
+                    .foregroundStyle(.secondary)
+            }
+        }
+
+        Divider()
+
+        Section("Monitors") {
+            ForEach(monitorStore.monitors) { monitor in
+                Menu(monitor.displayName) {
+                    ForEach(monitor.inputMappings) { mapping in
+                        Button {
+                            Task {
+                                try? await monitorStore.switchInput(
+                                    monitorID: monitor.edidUUID,
+                                    to: mapping.ddcValue
+                                )
+                            }
+                        } label: {
+                            HStack {
+                                Text(mapping.label)
+                                if monitor.currentInputValue == mapping.ddcValue {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Divider()
+
+        Button("Refresh Monitors") {
+            Task { await monitorStore.discover() }
+        }
+
+        SettingsLink {
+            Text("Settings...")
+        }
+
+        Button("Quit Portage") {
+            NSApplication.shared.terminate(nil)
+        }
+        .keyboardShortcut("q")
+    }
+}
