@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MenuBarView: View {
+    @Environment(\.openSettings) private var openSettings
     let monitorStore: MonitorStore
     let presetStore: PresetStore
 
@@ -49,9 +50,11 @@ struct MenuBarView: View {
             Task { await monitorStore.discover() }
         }
 
-        SettingsLink {
-            Text("Settings...")
+        Button("Settings...") {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            openSettings()
         }
+        .keyboardShortcut(",", modifiers: .command)
 
         Button("Quit Portage") {
             NSApplication.shared.terminate(nil)
