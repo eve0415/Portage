@@ -27,6 +27,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task {
             await env.monitorStore.discover()
         }
-
     }
 }
