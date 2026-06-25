@@ -15,7 +15,6 @@ final class FloatingPanel: NSPanel {
         isFloatingPanel = true
         level = .floating
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        hidesOnDeactivate = true
         animationBehavior = .utilityWindow
         isOpaque = false
         backgroundColor = .clear
@@ -23,4 +22,9 @@ final class FloatingPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    override func resignKey() {
+        super.resignKey()
+        orderOut(nil)
+    }
 }
