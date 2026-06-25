@@ -1,0 +1,113 @@
+import Testing
+
+@testable import Portage
+
+@Suite("MonitorStore")
+@MainActor
+struct MonitorStoreTests {
+    private func makeTestDisplays() -> [DDCDisplayInfo] {
+        [
+            DDCDisplayInfo(
+                edidUUID: "uuid-1",
+                productName: "MSI MPG 274U",
+                manufacturer: "MSI",
+                alphanumericSerial: "SN001"
+            ),
+            DDCDisplayInfo(
+                edidUUID: "uuid-2",
+                productName: "BenQ MA270U",
+                manufacturer: "BNQ",
+                alphanumericSerial: "SN002"
+            ),
+        ]
+    }
+
+    private func makeStore() async -> (MonitorStore, MockDDCService) {
+        let mock = MockDDCService()
+        let displays = makeTestDisplays()
+        await mock.configure(displays: displays)
+        await mock.setVCPValue(0x60, display: "uuid-1", current: 8, max: 18)
+        await mock.setVCPValue(0x60, display: "uuid-2", current: 19, max: 19)
+        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        let store = MonitorStore(ddcService: mock, defaults: defaults)
+        return (store, mock)
+    }
+
+    @Test("Discovery populates monitors with correct info")
+    func discoverPopulates() async {
+        let (store, _) = await makeStore()
+        await store.discover()
+        #expect(store.monitors.count == 2)
+        #expect(store.monitors[0].displayName == "MSI MPG 274U")
+        #expect(store.monitors[1].displayName == "BenQ MA270U")
+    }
+
+    @Test("Discovery reads current input values")
+    func discoverReadsInput() async {
+        let (store, _) = await makeStore()
+        await store.discover()
+        #expect(store.monitors[0].currentInputValue == 8)
+        #expect(store.monitors[1].currentInputValue == 19)
+    }
+
+    @Test("Discovery assigns manufacturer-specific input mappings")
+    func discoverAssignsMappings() async {
+        let (store, _) = await makeStore()
+        await store.discover()
+        let msiMappings = store.monitors[0].inputMappings
+        #expect(msiMappings.count == 4)
+        let msiHasUSBC = msiMappings.contains { $0.label == "USB-C" && $0.ddcValue == 8 }
+        #expect(msiHasUSBC)
+        let benqMappings = store.monitors[1].inputMappings
+        #expect(benqMappings.count == 3)
+        let benqHasUSBC = benqMappings.contains { $0.label == "USB-C" && $0.ddcValue == 19 }
+        #expect(benqHasUSBC)
+    }
+
+    @Test("SwitchInput writes VCP and updates stored value")
+    func switchInput() async throws {
+        let (store, mock) = await makeStore()
+        await store.discover()
+        try await store.switchInput(monitorID: "uuid-1", to: 5)
+        #expect(store.monitors[0].currentInputValue == 5)
+        let log = await mock.writeLog
+        #expect(log.count == 1)
+        #expect(log[0].vcp == 0x60)
+        #expect(log[0].value == 5)
+    }
+
+    @Test("Discovery preserves user config for known monitors")
+    func discoveryPreservesConfig() async {
+        let (store, _) = await makeStore()
+        await store.discover()
+        store.updateDisplayName(monitorID: "uuid-1", name: "My Left Monitor")
+        await store.discover()
+        #expect(store.monitors.first(where: { $0.edidUUID == "uuid-1" })?.displayName == "My Left Monitor")
+    }
+
+    @Test("CurrentInputLabel resolves label from mappings")
+    func currentInputLabel() async {
+        let (store, _) = await makeStore()
+        await store.discover()
+        let label = store.currentInputLabel(for: store.monitors[0])
+        #expect(label == "USB-C")
+    }
+
+    @Test("Persistence round-trips monitors via UserDefaults")
+    func persistence() async {
+        let suiteName = "test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        let mock = MockDDCService()
+        await mock.configure(displays: makeTestDisplays())
+        await mock.setVCPValue(0x60, display: "uuid-1", current: 8, max: 18)
+        await mock.setVCPValue(0x60, display: "uuid-2", current: 19, max: 19)
+
+        let store1 = MonitorStore(ddcService: mock, defaults: defaults)
+        await store1.discover()
+        #expect(store1.monitors.count == 2)
+
+        let store2 = MonitorStore(ddcService: mock, defaults: defaults)
+        #expect(store2.monitors.count == 2)
+        #expect(store2.monitors[0].edidUUID == "uuid-1")
+    }
+}
