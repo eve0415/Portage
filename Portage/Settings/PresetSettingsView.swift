@@ -8,17 +8,16 @@ struct PresetSettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(presetStore.presets, selection: $selectedPresetID) { preset in
-                NavigationLink(value: preset.id) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(preset.name)
-                        Text(
-                            "\(preset.assignments.count) monitor\(preset.assignments.count == 1 ? "" : "s")"
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(preset.name)
+                    Text(
+                        "\(preset.assignments.count) monitor\(preset.assignments.count == 1 ? "" : "s")"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
+                .padding(.vertical, 2)
+                .tag(preset.id)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -58,6 +57,7 @@ struct PresetSettingsView: View {
                 ContentUnavailableView("Select a Preset", systemImage: "rectangle.stack")
             }
         }
+        .toolbar(removing: .sidebarToggle)
     }
 }
 

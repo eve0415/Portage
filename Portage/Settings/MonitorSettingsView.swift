@@ -7,15 +7,14 @@ struct MonitorSettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(monitorStore.monitors, selection: $selectedMonitorID) { monitor in
-                NavigationLink(value: monitor.edidUUID) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(monitor.displayName)
-                        Text(monitor.manufacturer)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(monitor.displayName)
+                    Text(monitor.manufacturer)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
+                .padding(.vertical, 2)
+                .tag(monitor.edidUUID)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 240)
         } detail: {
@@ -27,6 +26,7 @@ struct MonitorSettingsView: View {
                 ContentUnavailableView("Select a Monitor", systemImage: "display")
             }
         }
+        .toolbar(removing: .sidebarToggle)
     }
 }
 
