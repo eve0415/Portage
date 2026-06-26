@@ -36,7 +36,7 @@ struct PanelContentView: View {
                 .padding(.top, presetStore.presets.isEmpty ? 4 : 0)
 
             ForEach(monitorStore.monitors) { monitor in
-                MonitorRow(monitor: monitor, monitorStore: monitorStore)
+                MonitorRow(monitor: monitor, monitorStore: monitorStore, toastState: toastState)
                     .focused($focusedSection, equals: .monitor(monitor.edidUUID))
             }
         }

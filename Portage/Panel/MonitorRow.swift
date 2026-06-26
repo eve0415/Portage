@@ -3,6 +3,7 @@ import SwiftUI
 struct MonitorRow: View {
     let monitor: MonitorConfig
     let monitorStore: MonitorStore
+    let toastState: ToastState
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -32,10 +33,17 @@ struct MonitorRow: View {
                         isActive: monitor.currentInputValue == mapping.ddcValue
                     ) {
                         Task {
-                            try? await monitorStore.switchInput(
-                                monitorID: monitor.edidUUID,
-                                to: mapping.ddcValue
-                            )
+                            do {
+                                try await monitorStore.switchInput(
+                                    monitorID: monitor.edidUUID,
+                                    to: mapping.ddcValue
+                                )
+                            } catch {
+                                toastState.show(
+                                    "\(monitor.displayName): failed to switch to \(mapping.label)",
+                                    isError: true
+                                )
+                            }
                         }
                     }
                 }
