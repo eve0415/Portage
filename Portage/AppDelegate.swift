@@ -55,10 +55,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let env = AppEnvironment.shared
         switch action {
         case .activatePreset(let name, let id):
-            let query = id ?? name ?? ""
+            guard let query = id ?? name else { return }
             do {
-                let result = try await env.automationService.activatePreset(query: query)
-                env.toastState.show("Activated \(result.presetName)")
+                _ = try await env.automationService.activatePreset(query: query)
+            } catch let error as AutomationError {
+                switch error {
+                case .activationFailed:
+                    break
+                default:
+                    env.toastState.show(error.localizedDescription, isError: true)
+                }
             } catch {
                 env.toastState.show(error.localizedDescription, isError: true)
             }
