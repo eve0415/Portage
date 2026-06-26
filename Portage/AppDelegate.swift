@@ -42,6 +42,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard let action = URLRouter.parse(url) else { continue }
+            Task {
+                await handleURLAction(action)
+            }
+        }
+    }
+
+    private func handleURLAction(_ action: URLAction) async {
+        let env = AppEnvironment.shared
+        switch action {
+        case .activatePreset(let name, let id):
+            let query = id ?? name ?? ""
+            do {
+                let result = try await env.automationService.activatePreset(query: query)
+                env.toastState.show("Activated \(result.presetName)")
+            } catch {
+                env.toastState.show(error.localizedDescription, isError: true)
+            }
+        case .switchInput(let monitor, let input):
+            do {
+                let result = try await env.automationService.switchInput(
+                    monitorQuery: monitor, inputLabel: input
+                )
+                env.toastState.show("Switched \(result.monitorName) to \(result.inputLabel)")
+            } catch {
+                env.toastState.show(error.localizedDescription, isError: true)
+            }
+        case .listMonitors, .listPresets:
+            panelController?.show()
+        case .unknown(let path):
+            env.toastState.show("Unknown command: \(path)", isError: true)
+        }
+    }
+
     private func scheduleRefresh() {
         refreshTask?.cancel()
         refreshTask = Task {

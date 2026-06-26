@@ -1,0 +1,34 @@
+import Foundation
+
+enum URLAction: Sendable, Equatable {
+    case activatePreset(name: String?, id: String?)
+    case switchInput(monitor: String, input: String)
+    case listMonitors
+    case listPresets
+    case unknown(path: String)
+}
+
+enum URLRouter {
+    static func parse(_ url: URL) -> URLAction? {
+        guard url.scheme == "portage" else { return nil }
+
+        let path = url.host() ?? ""
+        let params = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.reduce(into: [String: String]()) { $0[$1.name] = $1.value } ?? [:]
+
+        switch path {
+        case "activate-preset":
+            guard params["name"] != nil || params["id"] != nil else { return nil }
+            return .activatePreset(name: params["name"], id: params["id"])
+        case "switch-input":
+            guard let monitor = params["monitor"], let input = params["input"] else { return nil }
+            return .switchInput(monitor: monitor, input: input)
+        case "list-monitors":
+            return .listMonitors
+        case "list-presets":
+            return .listPresets
+        default:
+            return .unknown(path: path)
+        }
+    }
+}
