@@ -88,4 +88,20 @@ struct URLRouterTests {
         let action = URLRouter.parse(url)
         #expect(action == .switchInput(monitor: "My Dell", input: "HDMI-1"))
     }
+
+    @Test("Returns nil for bare scheme with no path")
+    func bareScheme() {
+        let url = URL(string: "portage://")!
+        let action = URLRouter.parse(url)
+        #expect(action == nil)
+    }
+
+    @Test("Rejects empty string parameter values")
+    func emptyParams() {
+        let url = URL(string: "portage://activate-preset?name=")!
+        #expect(URLRouter.parse(url) == nil)
+
+        let url2 = URL(string: "portage://switch-input?monitor=Dell&input=")!
+        #expect(URLRouter.parse(url2) == nil)
+    }
 }

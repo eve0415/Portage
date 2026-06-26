@@ -12,9 +12,11 @@ enum URLRouter {
     static func parse(_ url: URL) -> URLAction? {
         guard url.scheme == "portage" else { return nil }
 
-        let path = url.host() ?? ""
+        guard let path = url.host(), !path.isEmpty else { return nil }
         let params = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-            .queryItems?.reduce(into: [String: String]()) { $0[$1.name] = $1.value } ?? [:]
+            .queryItems?.reduce(into: [String: String]()) {
+                if let value = $1.value, !value.isEmpty { $0[$1.name] = value }
+            } ?? [:]
 
         switch path {
         case "activate-preset":
