@@ -27,7 +27,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panelController = panel
 
         hotkeyManager = HotkeyManager(panelController: panel, presetStore: env.presetStore)
-        hotkeyManager?.registerPresetHotkeys()
 
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
