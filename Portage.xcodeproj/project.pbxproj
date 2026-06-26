@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		EA94B77A2FED3C7B0081E0B0 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = EA94B7332FED30000081E0B0 /* KeyboardShortcuts */; };
+		EA94B77B2FED3C7B0081E0B0 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = EA94B77C2FED3C7B0081E0B0 /* KeyboardShortcuts */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,7 +27,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		EA94B6FC2FED25D00081E0B0 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		EA94B6FC2FED25D00081E0B0 /* Exceptions for "Portage" folder in "Portage" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -39,7 +40,7 @@
 		EA94B6FB2FED25D00081E0B0 /* Portage */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				EA94B6FC2FED25D00081E0B0 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+				EA94B6FC2FED25D00081E0B0 /* Exceptions for "Portage" folder in "Portage" target */,
 			);
 			path = Portage;
 			sourceTree = "<group>";
@@ -64,6 +65,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				EA94B77B2FED3C7B0081E0B0 /* KeyboardShortcuts in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -132,6 +134,7 @@
 			);
 			name = PortageTests;
 			packageProductDependencies = (
+				EA94B77C2FED3C7B0081E0B0 /* KeyboardShortcuts */,
 			);
 			productName = PortageTests;
 			productReference = EA94B7062FED25D10081E0B0 /* PortageTests.xctest */;
@@ -507,6 +510,11 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		EA94B7332FED30000081E0B0 /* KeyboardShortcuts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EA94B7312FED30000081E0B0 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
+			productName = KeyboardShortcuts;
+		};
+		EA94B77C2FED3C7B0081E0B0 /* KeyboardShortcuts */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = EA94B7312FED30000081E0B0 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
 			productName = KeyboardShortcuts;
