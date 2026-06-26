@@ -41,7 +41,8 @@ struct PanelContentView: View {
             }
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
         .frame(width: 380)
         .onKeyPress(.escape) {
             onDismiss()
