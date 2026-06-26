@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 final class PanelController {
     private let panel: FloatingPanel
+    private var contentView: NSView?
 
     var isVisible: Bool { panel.isVisible }
 
@@ -30,7 +31,7 @@ final class PanelController {
             hosting.trailingAnchor.constraint(equalTo: visual.trailingAnchor),
         ])
 
-        panel.contentView = visual
+        contentView = visual
     }
 
     func toggle() {
@@ -43,6 +44,7 @@ final class PanelController {
 
     func show() {
         guard let screen = NSScreen.main else { return }
+        panel.contentView = contentView
         let screenFrame = screen.visibleFrame
         let panelSize = panel.frame.size
         let x = screenFrame.midX - panelSize.width / 2
@@ -53,5 +55,6 @@ final class PanelController {
 
     func hide() {
         panel.orderOut(nil)
+        panel.contentView = nil
     }
 }
