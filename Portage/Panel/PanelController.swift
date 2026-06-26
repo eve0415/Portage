@@ -7,6 +7,7 @@ final class PanelController {
     private var contentView: NSView?
 
     var isVisible: Bool { panel.isVisible }
+    var onShow: (() -> Void)?
 
     init() {
         panel = FloatingPanel()
@@ -44,6 +45,7 @@ final class PanelController {
 
     func show() {
         guard let screen = NSScreen.main else { return }
+        onShow?()
         panel.contentView = contentView
         let screenFrame = screen.visibleFrame
         let panelSize = panel.frame.size
