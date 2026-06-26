@@ -24,4 +24,21 @@ enum AutomationError: Error, LocalizedError, Sendable {
             "Preset activation failed: \(detail)"
         }
     }
+
+    var sanitizedDescription: String {
+        switch self {
+        case .monitorNotFound(let query, _):
+            "Monitor '\(query)' not found"
+        case .ambiguousMonitorName(let name, _):
+            "Multiple monitors named '\(name)' — use UUID to disambiguate"
+        case .presetNotFound(let query, _):
+            "Preset '\(query)' not found"
+        case .inputNotFound(let label, let monitor, _):
+            "Input '\(label)' not found on '\(monitor)'"
+        case .discoveryFailed:
+            "Monitor discovery failed"
+        case .activationFailed(let detail):
+            "Preset activation failed: \(detail)"
+        }
+    }
 }

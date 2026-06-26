@@ -73,8 +73,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         case .listMonitors, .listPresets:
             panelController?.show()
-        case .unknown(let path):
-            env.toastState.show("Unknown command: \(path)", isError: true)
+        case .unknown:
+            env.toastState.show("Unknown portage:// command", isError: true)
         }
     }
 

@@ -26,7 +26,7 @@ class SwitchInputCommand: NSScriptCommand {
                 )
             } catch {
                 self.scriptErrorNumber = errOSAScriptError
-                self.scriptErrorString = error.localizedDescription
+                self.scriptErrorString = (error as? AutomationError)?.sanitizedDescription ?? error.localizedDescription
                 self.resumeExecution(withResult: nil)
             }
         }
