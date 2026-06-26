@@ -14,7 +14,7 @@ class ActivatePresetCommand: NSScriptCommand {
             let service = AppEnvironment.shared.automationService
             do {
                 let result = try await service.activatePreset(query: presetQuery)
-                self.resumeExecution(withResult: "Activated \(result.presetName)" as NSString)
+                self.resumeExecution(withResult: "Activated \(result.presetName)")
             } catch {
                 self.scriptErrorNumber = errOSAScriptError
                 self.scriptErrorString = error.localizedDescription

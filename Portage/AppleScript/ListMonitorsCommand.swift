@@ -7,15 +7,15 @@ class ListMonitorsCommand: NSScriptCommand {
         Task { @MainActor in
             let service = AppEnvironment.shared.automationService
             let monitors = await service.listMonitors()
-            let records: [NSDictionary] = monitors.map { monitor in
+            let records = monitors.map { monitor -> [String: String] in
                 [
                     "name": monitor.name,
                     "id": monitor.id,
                     "currentInput": monitor.currentInput ?? "Unknown",
                     "availableInputs": monitor.availableInputs.joined(separator: ", "),
-                ] as NSDictionary
+                ]
             }
-            self.resumeExecution(withResult: records as NSArray)
+            self.resumeExecution(withResult: records)
         }
 
         return nil

@@ -25,9 +25,22 @@
 		EA94B7062FED25D10081E0B0 /* PortageTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PortageTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		EA94B6FC2FED25D00081E0B0 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = EA94B6F82FED25D00081E0B0 /* Portage */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		EA94B6FB2FED25D00081E0B0 /* Portage */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				EA94B6FC2FED25D00081E0B0 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
 			path = Portage;
 			sourceTree = "<group>";
 		};

@@ -7,13 +7,13 @@ class ListPresetsCommand: NSScriptCommand {
         Task { @MainActor in
             let service = AppEnvironment.shared.automationService
             let presets = service.listPresets()
-            let records: [NSDictionary] = presets.map { preset in
+            let records = presets.map { preset -> [String: String] in
                 [
                     "name": preset.name,
                     "id": preset.id.uuidString,
-                ] as NSDictionary
+                ]
             }
-            self.resumeExecution(withResult: records as NSArray)
+            self.resumeExecution(withResult: records)
         }
 
         return nil

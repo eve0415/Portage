@@ -22,7 +22,7 @@ class SwitchInputCommand: NSScriptCommand {
                     monitorQuery: monitorQuery, inputLabel: inputLabel
                 )
                 self.resumeExecution(
-                    withResult: "Switched \(result.monitorName) to \(result.inputLabel)" as NSString
+                    withResult: "Switched \(result.monitorName) to \(result.inputLabel)"
                 )
             } catch {
                 self.scriptErrorNumber = errOSAScriptError
