@@ -17,7 +17,6 @@ struct PanelContentView: View {
         VStack(alignment: .leading, spacing: 0) {
             if !presetStore.presets.isEmpty {
                 SectionHeader(title: "Presets")
-                    .padding(.top, 4)
 
                 ForEach(presetStore.presets) { preset in
                     PresetRow(preset: preset) {
@@ -33,17 +32,15 @@ struct PanelContentView: View {
             }
 
             SectionHeader(title: "Monitors")
-                .padding(.top, presetStore.presets.isEmpty ? 4 : 0)
 
             ForEach(monitorStore.monitors) { monitor in
                 MonitorRow(monitor: monitor, monitorStore: monitorStore, toastState: toastState)
                     .focused($focusedSection, equals: .monitor(monitor.edidUUID))
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
+        .padding(12)
         .frame(width: 380)
+        .ignoresSafeArea()
         .onKeyPress(.escape) {
             onDismiss()
             return .handled
