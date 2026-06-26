@@ -17,6 +17,7 @@ final class MonitorStore {
     }
 
     func discover() async {
+        guard !isDiscovering else { return }
         isDiscovering = true
         defer { isDiscovering = false }
 
@@ -54,15 +55,33 @@ final class MonitorStore {
     }
 
     func switchInput(monitorID: String, to inputValue: UInt16) async throws {
+        if let current = monitors.first(where: { $0.edidUUID == monitorID })?.currentInputValue,
+           current == inputValue { return }
+
         do {
             try await ddcService.writeVCP(VCP_INPUT_SOURCE, value: inputValue, display: monitorID)
         } catch {
             try await Task.sleep(for: .milliseconds(200))
             try await ddcService.writeVCP(VCP_INPUT_SOURCE, value: inputValue, display: monitorID)
         }
+
         if let idx = monitors.firstIndex(where: { $0.edidUUID == monitorID }) {
             monitors[idx].currentInputValue = inputValue
             persistConfigs()
+        }
+
+        try await Task.sleep(for: .milliseconds(200))
+
+        if let result = try? await ddcService.readVCP(VCP_INPUT_SOURCE, display: monitorID) {
+            if result.current != inputValue,
+               let idx = monitors.firstIndex(where: { $0.edidUUID == monitorID })
+            {
+                monitors[idx].currentInputValue = result.current
+                persistConfigs()
+                throw DDCError.switchRejected(
+                    monitor: monitorID, requested: inputValue, actual: result.current
+                )
+            }
         }
     }
 
