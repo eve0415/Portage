@@ -64,7 +64,7 @@ struct MonitorStoreTests {
         #expect(benqHasUSBC)
     }
 
-    @Test("SwitchInput writes VCP and updates stored value")
+    @Test("SwitchInput writes VCP, verifies readback, and updates stored value")
     func switchInput() async throws {
         let (store, mock) = await makeStore()
         await store.discover()
@@ -74,6 +74,37 @@ struct MonitorStoreTests {
         #expect(log.count == 1)
         #expect(log[0].vcp == 0x60)
         #expect(log[0].value == 5)
+    }
+
+    @Test("SwitchInput reverts on silent rejection by monitor")
+    func switchInputRevertsOnSilentRejection() async throws {
+        let (store, mock) = await makeStore()
+        await store.discover()
+        #expect(store.monitors[0].currentInputValue == 8)
+        await mock.setShouldRejectWriteSilently(true)
+        await #expect(throws: DDCError.self) {
+            try await store.switchInput(monitorID: "uuid-1", to: 5)
+        }
+        #expect(store.monitors[0].currentInputValue == 8)
+    }
+
+    @Test("SwitchInput keeps optimistic value when readback fails")
+    func switchInputKeepsOptimisticOnReadFailure() async throws {
+        let (store, mock) = await makeStore()
+        await store.discover()
+        await mock.setShouldFailRead(true)
+        try await store.switchInput(monitorID: "uuid-1", to: 5)
+        #expect(store.monitors[0].currentInputValue == 5)
+    }
+
+    @Test("SwitchInput skips when already on requested input")
+    func switchInputSkipsNoOp() async throws {
+        let (store, mock) = await makeStore()
+        await store.discover()
+        #expect(store.monitors[0].currentInputValue == 8)
+        try await store.switchInput(monitorID: "uuid-1", to: 8)
+        let log = await mock.writeLog
+        #expect(log.isEmpty)
     }
 
     @Test("Discovery preserves user config for known monitors")
