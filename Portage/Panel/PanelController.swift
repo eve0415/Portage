@@ -22,6 +22,7 @@ final class PanelController {
         visual.layer?.cornerRadius = 12
         visual.layer?.masksToBounds = true
 
+        hosting.sizingOptions = []
         hosting.translatesAutoresizingMaskIntoConstraints = false
         visual.addSubview(hosting)
         NSLayoutConstraint.activate([
