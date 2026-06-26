@@ -13,7 +13,9 @@ struct PortageApp: App {
                 presetStore: env.presetStore
             )
         } label: {
-            Image(systemName: "rectangle.connected.to.line.below")
+            Image("MenubarIcon")
+                .renderingMode(.template)
+                .accessibilityLabel("Portage")
         }
 
         Settings {
