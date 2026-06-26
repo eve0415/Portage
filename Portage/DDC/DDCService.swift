@@ -1,10 +1,26 @@
 import Foundation
 
-enum DDCError: Error, Sendable {
+enum DDCError: Error, Sendable, LocalizedError {
     case communicationFailed(monitor: String)
     case readFailed(vcp: UInt8, monitor: String)
     case writeFailed(vcp: UInt8, value: UInt16, monitor: String)
     case serviceUnavailable(monitor: String)
+    case switchRejected(monitor: String, requested: UInt16, actual: UInt16)
+
+    var errorDescription: String? {
+        switch self {
+        case .communicationFailed:
+            "DDC communication failed"
+        case .readFailed:
+            "Failed to read monitor value"
+        case .writeFailed:
+            "Failed to write monitor value"
+        case .serviceUnavailable:
+            "Monitor service unavailable"
+        case .switchRejected:
+            "Input switch was rejected by the monitor"
+        }
+    }
 }
 
 struct DDCDisplayInfo: Sendable, Identifiable {
