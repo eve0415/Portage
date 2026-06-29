@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc.bus")
+nonisolated(unsafe) private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc.bus")
 
 struct DDCRetryConfig: Sendable {
     let maxAttempts: Int
@@ -9,7 +9,7 @@ struct DDCRetryConfig: Sendable {
     let backoffMultiplier: Double
     let maxDelay: UInt32
 
-    static let production = DDCRetryConfig(
+    nonisolated(unsafe) static let production = DDCRetryConfig(
         maxAttempts: 3,
         initialDelay: 200_000,
         backoffMultiplier: 1.5,
