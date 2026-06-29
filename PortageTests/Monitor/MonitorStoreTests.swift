@@ -141,4 +141,22 @@ struct MonitorStoreTests {
         #expect(store2.monitors.count == 2)
         #expect(store2.monitors[0].edidUUID == "uuid-1")
     }
+
+    @Test("Discovery continues when readVCP fails for one monitor")
+    func discoverContinuesOnPartialReadFailure() async {
+        let mock = MockDDCService()
+        let displays = makeTestDisplays()
+        await mock.configure(displays: displays)
+        await mock.setVCPValue(0x60, display: "uuid-1", current: 8, max: 18)
+        await mock.setVCPValue(0x60, display: "uuid-2", current: 19, max: 19)
+        await mock.setReadFailForDisplay("uuid-1")
+
+        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        let store = MonitorStore(ddcService: mock, defaults: defaults)
+        await store.discover()
+
+        #expect(store.monitors.count == 2)
+        #expect(store.monitors[0].currentInputValue == nil)
+        #expect(store.monitors[1].currentInputValue == 19)
+    }
 }

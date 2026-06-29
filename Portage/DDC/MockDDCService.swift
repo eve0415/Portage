@@ -5,6 +5,7 @@ actor MockDDCService: DDCService {
     var values: [String: [UInt8: (current: UInt16, max: UInt16)]] = [:]
     var shouldFailWrite = false
     var shouldFailRead = false
+    var readFailDisplays: Set<String> = []
     var shouldRejectWriteSilently = false
     var writeLog: [(display: String, vcp: UInt8, value: UInt16)] = []
 
@@ -24,6 +25,10 @@ actor MockDDCService: DDCService {
         shouldFailRead = fail
     }
 
+    func setReadFailForDisplay(_ display: String) {
+        readFailDisplays.insert(display)
+    }
+
     func setShouldRejectWriteSilently(_ reject: Bool) {
         shouldRejectWriteSilently = reject
     }
@@ -33,7 +38,7 @@ actor MockDDCService: DDCService {
     }
 
     func readVCP(_ vcp: UInt8, display: String) async throws -> (current: UInt16, max: UInt16) {
-        if shouldFailRead { throw DDCError.readFailed(vcp: vcp, monitor: display) }
+        if shouldFailRead || readFailDisplays.contains(display) { throw DDCError.readFailed(vcp: vcp, monitor: display) }
         guard let val = values[display]?[vcp] else {
             throw DDCError.readFailed(vcp: vcp, monitor: display)
         }

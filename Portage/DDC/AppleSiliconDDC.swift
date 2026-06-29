@@ -2,6 +2,9 @@
 
 import Foundation
 import IOKit
+import os
+
+private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc")
 
 let ARM64_DDC_7BIT_ADDRESS: UInt8 = 0x37 // This works with DisplayPort devices
 let ARM64_DDC_DATA_ADDRESS: UInt8 = 0x51
@@ -69,11 +72,24 @@ public class AppleSiliconDDC: NSObject {
     return matchedDisplayServices
   }
 
+  static func isValidVCPReply(_ reply: [UInt8], for command: UInt8) -> Bool {
+    guard reply.count >= 11 else { return false }
+    guard reply[0] == 0x6E else { return false } // source address
+    guard reply[1] == 0x88 else { return false } // length: 0x80 | 8
+    guard reply[2] == 0x02 else { return false } // GET VCP Feature Reply opcode
+    guard reply[4] == command else { return false } // VCP code matches request
+    return true
+  }
+
   static public func read(service: IOAVService?, command: UInt8, writeSleepTime: UInt32? = nil, numOfWriteCycles: UInt8? = nil, readSleepTime: UInt32? = nil, numOfRetryAttemps: UInt8? = nil, retrySleepTime: UInt32? = nil) -> (current: UInt16, max: UInt16)? {
     var values: (UInt16, UInt16)?
     var send: [UInt8] = [command]
     var reply = [UInt8](repeating: 0, count: 11)
-    if Self.performDDCCommunication(service: service, send: &send, reply: &reply, writeSleepTime: writeSleepTime, numOfWriteCycles: numOfWriteCycles, readSleepTime: readSleepTime, numOfRetryAttemps: numOfRetryAttemps, retrySleepTime: retrySleepTime) {
+    if Self.performDDCCommunication(service: service, send: &send, reply: &reply, writeSleepTime: writeSleepTime, numOfWriteCycles: numOfWriteCycles ?? 1, readSleepTime: readSleepTime, numOfRetryAttemps: numOfRetryAttemps, retrySleepTime: retrySleepTime) {
+      guard isValidVCPReply(reply, for: command) else {
+        logger.warning("DDC reply passed checksum but VCP header mismatch: expected=0x\(String(command, radix: 16)) got=0x\(String(reply[4], radix: 16))")
+        return nil
+      }
       let max = UInt16(reply[6]) * 256 + UInt16(reply[7])
       let current = UInt16(reply[8]) * 256 + UInt16(reply[9])
       values = (current, max)
@@ -89,6 +105,12 @@ public class AppleSiliconDDC: NSObject {
     return Self.performDDCCommunication(service: service, send: &send, reply: &reply, writeSleepTime: writeSleepTime, numOfWriteCycles: numOfWriteCycles, numOfRetryAttemps: numOfRetryAttemps, retrySleepTime: retrySleepTime)
   }
 
+  static func interpretReadResult(writeSucceeded: Bool, readReturnCode: Int32, reply: inout [UInt8]) -> Bool {
+    guard !reply.isEmpty else { return writeSucceeded }
+    guard readReturnCode == 0 else { return false }
+    return checksum(chk: 0x50, data: &reply, start: 0, end: reply.count - 2) == reply[reply.count - 1]
+  }
+
   static func performDDCCommunication(service: IOAVService?, send: inout [UInt8], reply: inout [UInt8], writeSleepTime: UInt32? = nil, numOfWriteCycles: UInt8? = nil, readSleepTime: UInt32? = nil, numOfRetryAttemps: UInt8? = nil, retrySleepTime: UInt32? = nil) -> Bool {
     let dataAddress = ARM64_DDC_DATA_ADDRESS
     var success = false
@@ -96,23 +118,42 @@ public class AppleSiliconDDC: NSObject {
       return success
     }
     var packet: [UInt8] = [UInt8(0x80 | (send.count + 1)), UInt8(send.count)] + send + [0] // Note: the last byte is the place of the checksum, see next line!
-    packet[packet.count - 1] = self.checksum(chk: send.count == 1 ? ARM64_DDC_7BIT_ADDRESS << 1 : ARM64_DDC_7BIT_ADDRESS << 1 ^ dataAddress, data: &packet, start: 0, end: packet.count - 2)
-    for _ in 1 ... (numOfRetryAttemps ?? 4) + 1 {
+    packet[packet.count - 1] = self.checksum(chk: ARM64_DDC_7BIT_ADDRESS << 1 ^ dataAddress, data: &packet, start: 0, end: packet.count - 2)
+    let totalAttempts = Int(numOfRetryAttemps ?? 4) + 1
+    let isRead = !reply.isEmpty
+
+    // Flush stale data from the I2C bus before sending the command
+    if isRead {
+      var flush = [UInt8](repeating: 0, count: 11)
+      IOAVServiceReadI2C(service, UInt32(ARM64_DDC_7BIT_ADDRESS), UInt32(dataAddress), &flush, UInt32(flush.count))
+      usleep(10000)
+    }
+
+    for attempt in 1 ... totalAttempts {
       for _ in 1 ... max((numOfWriteCycles ?? 2) + 0, 1) {
-        usleep(writeSleepTime ?? 10000)
-        success = IOAVServiceWriteI2C(service, UInt32(ARM64_DDC_7BIT_ADDRESS), UInt32(dataAddress), &packet, UInt32(packet.count)) == 0
+        usleep(writeSleepTime ?? 20000)
+        let writeResult = IOAVServiceWriteI2C(service, UInt32(ARM64_DDC_7BIT_ADDRESS), UInt32(dataAddress), &packet, UInt32(packet.count))
+        success = writeResult == 0
+        logger.debug("I2C write attempt \(attempt)/\(totalAttempts): result=\(writeResult)")
       }
-      if !reply.isEmpty {
-        usleep(readSleepTime ?? 50000)
-        if IOAVServiceReadI2C(service, UInt32(ARM64_DDC_7BIT_ADDRESS), UInt32(dataAddress), &reply, UInt32(reply.count)) == 0 {
-          success = self.checksum(chk: 0x50, data: &reply, start: 0, end: reply.count - 2) == reply[reply.count - 1]
+      if isRead {
+        // Try multiple reads per write — the DDC response may arrive after bus noise
+        for readPass in 1 ... 3 {
+          usleep(readPass == 1 ? (readSleepTime ?? 100000) : 50000)
+          let readResult = IOAVServiceReadI2C(service, UInt32(ARM64_DDC_7BIT_ADDRESS), UInt32(dataAddress), &reply, UInt32(reply.count))
+          success = interpretReadResult(writeSucceeded: success, readReturnCode: readResult, reply: &reply)
+          let replyHex = reply.map { String(format: "%02X", $0) }.joined(separator: " ")
+          logger.debug("I2C read attempt \(attempt)/\(totalAttempts) pass \(readPass): result=\(readResult) checksum_ok=\(success) reply=[\(replyHex)]")
+          if success { break }
         }
       }
       if success {
+        logger.info("DDC \(isRead ? "read" : "write") succeeded on attempt \(attempt)/\(totalAttempts)")
         return success
       }
-      usleep(retrySleepTime ?? 20000)
+      usleep(retrySleepTime ?? 40000)
     }
+    logger.info("DDC \(isRead ? "read" : "write") failed after \(totalAttempts) attempts")
     return success
   }
 

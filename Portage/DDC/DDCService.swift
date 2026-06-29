@@ -7,6 +7,11 @@ enum DDCError: Error, Sendable, LocalizedError {
     case serviceUnavailable(monitor: String)
     case switchRejected(monitor: String, requested: UInt16, actual: UInt16)
 
+    var isSwitchRejected: Bool {
+        if case .switchRejected = self { return true }
+        return false
+    }
+
     var errorDescription: String? {
         switch self {
         case .communicationFailed:

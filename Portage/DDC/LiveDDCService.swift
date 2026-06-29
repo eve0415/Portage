@@ -1,29 +1,61 @@
 import Foundation
+import os
+
+private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc.discovery")
 
 final class LiveDDCService: DDCService, @unchecked Sendable {
     private var buses: [String: DisplayBus] = [:]
 
     func discoverDisplays() async throws -> [DDCDisplayInfo] {
-        let ioregServices = AppleSiliconDDC.getIoregServicesForMatching()
+        var displayCount: UInt32 = 0
+        CGGetActiveDisplayList(0, nil, &displayCount)
+        var displayIDs = [CGDirectDisplayID](repeating: 0, count: Int(displayCount))
+        CGGetActiveDisplayList(displayCount, &displayIDs, &displayCount)
+        logger.info("CGGetActiveDisplayList returned \(displayCount) displays")
+
+        let matchedServices = AppleSiliconDDC.getServiceMatches(displayIDs: displayIDs)
+        logger.info("getServiceMatches returned \(matchedServices.count) matched services")
+
         var infos: [DDCDisplayInfo] = []
         var newBuses: [String: DisplayBus] = [:]
 
-        for ioregService in ioregServices {
-            guard ioregService.service != nil else { continue }
-            guard !ioregService.edidUUID.isEmpty else { continue }
+        for matched in matchedServices {
+            var details = matched.serviceDetails
+            guard matched.service != nil else {
+                logger.debug("Skipping service with nil IOAVService: \(details.productName, privacy: .public)")
+                continue
+            }
+            guard !details.edidUUID.isEmpty else {
+                logger.debug("Skipping service with empty EDID UUID: \(details.productName, privacy: .public)")
+                continue
+            }
+            guard !matched.dummy else {
+                logger.debug("Skipping dummy display: \(details.productName, privacy: .public)")
+                continue
+            }
 
             let info = DDCDisplayInfo(
-                edidUUID: ioregService.edidUUID,
-                productName: ioregService.productName,
-                manufacturer: ioregService.manufacturerID,
-                alphanumericSerial: ioregService.alphanumericSerialNumber
+                edidUUID: details.edidUUID,
+                productName: details.productName,
+                manufacturer: details.manufacturerID,
+                alphanumericSerial: details.alphanumericSerialNumber
             )
-            let bus = DisplayBus(ioregService: ioregService, info: info)
-            newBuses[info.edidUUID] = bus
             infos.append(info)
+
+            // Health check: probe I2C to detect broken services early
+            var probe = [UInt8](repeating: 0, count: 1)
+            let probeResult = IOAVServiceReadI2C(matched.service, UInt32(ARM64_DDC_7BIT_ADDRESS), UInt32(ARM64_DDC_DATA_ADDRESS), &probe, 1)
+            if probeResult != 0 {
+                logger.warning("IOAVService I2C unavailable for \(details.productName, privacy: .public) (error=\(probeResult)), skipping DDC for this display")
+            } else {
+                let bus = DisplayBus(ioregService: details, info: info)
+                newBuses[info.edidUUID] = bus
+            }
+            logger.info("Matched display: \(details.productName, privacy: .public) (\(details.manufacturerID, privacy: .public)) uuid=\(details.edidUUID, privacy: .public) score=\(matched.matchScore) displayID=\(matched.displayID) ddc=\(probeResult == 0)")
         }
 
         buses = newBuses
+        logger.info("Discovery complete: \(infos.count) displays matched")
         return infos
     }
 
