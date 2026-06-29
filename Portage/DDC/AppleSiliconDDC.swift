@@ -4,12 +4,12 @@ import Foundation
 import IOKit
 import os
 
-private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc")
+nonisolated(unsafe) private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc")
 
 let ARM64_DDC_7BIT_ADDRESS: UInt8 = 0x37 // This works with DisplayPort devices
 let ARM64_DDC_DATA_ADDRESS: UInt8 = 0x51
 
-public class AppleSiliconDDC: NSObject {
+nonisolated public class AppleSiliconDDC: NSObject {
   #if arch(arm64)
     public static let isArm64: Bool = true
   #else
