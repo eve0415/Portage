@@ -17,6 +17,9 @@ struct MenuBarView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .onAppear {
+            Task { await monitorStore.discover() }
+        }
 
         Divider()
 
