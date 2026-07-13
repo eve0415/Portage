@@ -10,6 +10,7 @@ final class MonitorStore {
     private(set) var monitors: [MonitorConfig] = []
     private let ddcService: any DDCService
     private let defaults: UserDefaults
+    private var discoveryTask: Task<Void, Never>?
 
     var isDiscovering = false
 
@@ -20,10 +21,24 @@ final class MonitorStore {
     }
 
     func discover() async {
-        guard !isDiscovering else { return }
-        isDiscovering = true
-        defer { isDiscovering = false }
+        if let discoveryTask {
+            await discoveryTask.value
+            return
+        }
 
+        isDiscovering = true
+        let task = Task { @MainActor in
+            await self.performDiscovery()
+        }
+        discoveryTask = task
+
+        await task.value
+
+        discoveryTask = nil
+        isDiscovering = false
+    }
+
+    private func performDiscovery() async {
         logger.info("Starting monitor discovery")
 
         do {

@@ -8,6 +8,8 @@ actor MockDDCService: DDCService {
     var readFailDisplays: Set<String> = []
     var shouldRejectWriteSilently = false
     var writeLog: [(display: String, vcp: UInt8, value: UInt16)] = []
+    var discoveryCount = 0
+    var discoveryDelay: Duration?
 
     func configure(displays: [DDCDisplayInfo]) {
         self.displays = displays
@@ -33,8 +35,16 @@ actor MockDDCService: DDCService {
         shouldRejectWriteSilently = reject
     }
 
+    func setDiscoveryDelay(_ delay: Duration?) {
+        discoveryDelay = delay
+    }
+
     func discoverDisplays() async throws -> [DDCDisplayInfo] {
-        displays
+        discoveryCount += 1
+        if let discoveryDelay {
+            try? await Task.sleep(for: discoveryDelay)
+        }
+        return displays
     }
 
     func readVCP(_ vcp: UInt8, display: String) async throws -> (current: UInt16, max: UInt16) {

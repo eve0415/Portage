@@ -50,6 +50,24 @@ struct MonitorStoreTests {
         #expect(store.monitors[1].currentInputValue == 19)
     }
 
+    @Test("Concurrent discovery calls share one in-flight refresh")
+    func concurrentDiscoveryCoalesces() async {
+        let (store, mock) = await makeStore()
+        await mock.setDiscoveryDelay(.milliseconds(100))
+
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<3 {
+                group.addTask {
+                    await store.discover()
+                }
+            }
+        }
+
+        let discoveryCount = await mock.discoveryCount
+        #expect(discoveryCount == 1)
+        #expect(!store.isDiscovering)
+    }
+
     @Test("Discovery assigns manufacturer-specific input mappings")
     func discoverAssignsMappings() async {
         let (store, _) = await makeStore()
