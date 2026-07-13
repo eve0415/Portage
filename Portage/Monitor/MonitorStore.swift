@@ -51,6 +51,7 @@ final class MonitorStore {
                         let result = try await ddcService.readVCP(VCP_INPUT_SOURCE, display: display.edidUUID)
                         existing.currentInputValue = result.current
                     } catch {
+                        existing.currentInputValue = nil
                         logger.warning("Failed to read input for \(display.productName, privacy: .public) (\(display.edidUUID, privacy: .public)): \(error.localizedDescription, privacy: .public)")
                     }
                     updatedMonitors.append(existing)
@@ -77,11 +78,17 @@ final class MonitorStore {
             persistConfigs()
             logger.info("Discovery complete: \(updatedMonitors.count) monitors")
         } catch {
+            for index in monitors.indices {
+                monitors[index].currentInputValue = nil
+            }
+            persistConfigs()
             logger.error("Discovery failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
     func switchInput(monitorID: String, to inputValue: UInt16) async throws {
+        await discover()
+
         if let current = monitors.first(where: { $0.edidUUID == monitorID })?.currentInputValue,
            current == inputValue { return }
 

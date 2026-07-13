@@ -82,6 +82,30 @@ struct PresetStoreTests {
         #expect(store.lastActivationError == nil)
     }
 
+    @Test("Activate preset refreshes stale inputs with one discovery")
+    func activatePresetRefreshesStaleInputs() async {
+        let (store, _, mock) = await makeStores()
+        let preset = Preset(
+            name: "Current Inputs",
+            assignments: [
+                PresetAssignment(monitorEdidUUID: "uuid-1", targetInputValue: 8, targetInputLabel: "USB-C"),
+                PresetAssignment(monitorEdidUUID: "uuid-2", targetInputValue: 19, targetInputLabel: "USB-C"),
+            ]
+        )
+        await mock.setVCPValue(0x60, display: "uuid-1", current: 5, max: 18)
+        await mock.setVCPValue(0x60, display: "uuid-2", current: 17, max: 19)
+        await mock.setDiscoveryDelay(.milliseconds(100))
+
+        await store.activate(preset: preset)
+
+        let log = await mock.writeLog
+        let discoveryCount = await mock.discoveryCount
+        #expect(log.count == 2)
+        #expect(Set(log.map(\.value)) == [8, 19])
+        #expect(discoveryCount == 2)
+        #expect(store.lastActivationError == nil)
+    }
+
     @Test("Activate preset collects errors")
     func activateWithErrors() async {
         let (store, _, mock) = await makeStores()

@@ -5,6 +5,7 @@ actor MockDDCService: DDCService {
     var values: [String: [UInt8: (current: UInt16, max: UInt16)]] = [:]
     var shouldFailWrite = false
     var shouldFailRead = false
+    var shouldFailDiscovery = false
     var readFailDisplays: Set<String> = []
     var shouldRejectWriteSilently = false
     var writeLog: [(display: String, vcp: UInt8, value: UInt16)] = []
@@ -27,6 +28,10 @@ actor MockDDCService: DDCService {
         shouldFailRead = fail
     }
 
+    func setShouldFailDiscovery(_ fail: Bool) {
+        shouldFailDiscovery = fail
+    }
+
     func setReadFailForDisplay(_ display: String) {
         readFailDisplays.insert(display)
     }
@@ -43,6 +48,9 @@ actor MockDDCService: DDCService {
         discoveryCount += 1
         if let discoveryDelay {
             try? await Task.sleep(for: discoveryDelay)
+        }
+        if shouldFailDiscovery {
+            throw DDCError.communicationFailed(monitor: "discovery")
         }
         return displays
     }

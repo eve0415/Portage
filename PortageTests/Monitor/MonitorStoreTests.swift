@@ -115,7 +115,7 @@ struct MonitorStoreTests {
         #expect(store.monitors[0].currentInputValue == 5)
     }
 
-    @Test("SwitchInput skips when already on requested input")
+    @Test("SwitchInput skips when fresh state matches requested input")
     func switchInputSkipsNoOp() async throws {
         let (store, mock) = await makeStore()
         await store.discover()
@@ -123,6 +123,49 @@ struct MonitorStoreTests {
         try await store.switchInput(monitorID: "uuid-1", to: 8)
         let log = await mock.writeLog
         #expect(log.isEmpty)
+    }
+
+    @Test("SwitchInput writes when cached state is stale")
+    func switchInputRefreshesStaleCache() async throws {
+        let (store, mock) = await makeStore()
+        await store.discover()
+        #expect(store.monitors[0].currentInputValue == 8)
+
+        await mock.setVCPValue(0x60, display: "uuid-1", current: 5, max: 18)
+        try await store.switchInput(monitorID: "uuid-1", to: 8)
+
+        let log = await mock.writeLog
+        #expect(log.count == 1)
+        #expect(log[0].value == 8)
+        #expect(store.monitors[0].currentInputValue == 8)
+    }
+
+    @Test("SwitchInput writes when discovery fails instead of trusting cache")
+    func switchInputWritesAfterDiscoveryFailure() async throws {
+        let (store, mock) = await makeStore()
+        await store.discover()
+        #expect(store.monitors[0].currentInputValue == 8)
+
+        await mock.setShouldFailDiscovery(true)
+        try await store.switchInput(monitorID: "uuid-1", to: 8)
+
+        let log = await mock.writeLog
+        #expect(log.count == 1)
+        #expect(log[0].value == 8)
+    }
+
+    @Test("SwitchInput writes when input refresh fails instead of trusting cache")
+    func switchInputWritesAfterInputReadFailure() async throws {
+        let (store, mock) = await makeStore()
+        await store.discover()
+        #expect(store.monitors[0].currentInputValue == 8)
+
+        await mock.setShouldFailRead(true)
+        try await store.switchInput(monitorID: "uuid-1", to: 8)
+
+        let log = await mock.writeLog
+        #expect(log.count == 1)
+        #expect(log[0].value == 8)
     }
 
     @Test("Discovery preserves user config for known monitors")
@@ -176,5 +219,17 @@ struct MonitorStoreTests {
         #expect(store.monitors.count == 2)
         #expect(store.monitors[0].currentInputValue == nil)
         #expect(store.monitors[1].currentInputValue == 19)
+    }
+
+    @Test("Discovery clears cached inputs when display refresh fails")
+    func discoveryClearsInputsOnFailure() async {
+        let (store, mock) = await makeStore()
+        await store.discover()
+        #expect(store.monitors.allSatisfy { $0.currentInputValue != nil })
+
+        await mock.setShouldFailDiscovery(true)
+        await store.discover()
+
+        #expect(store.monitors.allSatisfy { $0.currentInputValue == nil })
     }
 }
