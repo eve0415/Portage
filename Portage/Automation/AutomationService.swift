@@ -11,11 +11,8 @@ final class AutomationService: Sendable {
     }
 
     func ensureDiscovered() async {
-        if monitorStore.monitors.isEmpty && !monitorStore.isDiscovering {
+        if monitorStore.monitors.isEmpty || monitorStore.isDiscovering {
             await monitorStore.discover()
-        }
-        while monitorStore.isDiscovering {
-            await Task.yield()
         }
     }
 
@@ -69,7 +66,7 @@ final class AutomationService: Sendable {
     }
 
     func listMonitors() async -> [MonitorInfo] {
-        await ensureDiscovered()
+        await monitorStore.discover()
         return monitorStore.monitors.map { monitor in
             MonitorInfo(
                 id: monitor.edidUUID,
@@ -88,7 +85,7 @@ final class AutomationService: Sendable {
     }
 
     func getMonitorInput(query: String) async throws -> MonitorInfo {
-        await ensureDiscovered()
+        await monitorStore.discover()
         let monitor = try resolveMonitor(query: query)
         return MonitorInfo(
             id: monitor.edidUUID,

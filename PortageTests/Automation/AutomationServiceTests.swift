@@ -129,6 +129,19 @@ struct AutomationServiceTests {
         #expect(monitors[1].currentInput == "USB-C")
     }
 
+    @Test("List monitors refreshes stale input state")
+    func listMonitorsRefreshesInputs() async {
+        let (service, _, _, mock) = await makeService()
+        await mock.setVCPValue(0x60, display: "uuid-1", current: 5, max: 18)
+
+        let monitors = await service.listMonitors()
+
+        let discoveryCount = await mock.discoveryCount
+        #expect(monitors[0].currentInput == "HDMI-1")
+        #expect(monitors[0].currentInputValue == 5)
+        #expect(discoveryCount == 2)
+    }
+
     // MARK: - listPresets
 
     @Test("Lists presets with assignment counts")
@@ -156,6 +169,19 @@ struct AutomationServiceTests {
         #expect(info.name == "MSI MPG 274U")
         #expect(info.currentInput == "USB-C")
         #expect(info.currentInputValue == 8)
+    }
+
+    @Test("Get monitor input refreshes stale state")
+    func getMonitorInputRefreshesInput() async throws {
+        let (service, _, _, mock) = await makeService()
+        await mock.setVCPValue(0x60, display: "uuid-1", current: 5, max: 18)
+
+        let info = try await service.getMonitorInput(query: "uuid-1")
+
+        let discoveryCount = await mock.discoveryCount
+        #expect(info.currentInput == "HDMI-1")
+        #expect(info.currentInputValue == 5)
+        #expect(discoveryCount == 2)
     }
 
     // MARK: - switchInput
