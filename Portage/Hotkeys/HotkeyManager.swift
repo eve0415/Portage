@@ -38,9 +38,10 @@ final class HotkeyManager {
         withObservationTracking {
             _ = presetStore.presets
         } onChange: { [weak self] in
-            Task { @MainActor in
-                self?.registerAllHotkeys()
-                self?.observePresetChanges()
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                registerAllHotkeys()
+                observePresetChanges()
             }
         }
     }

@@ -1,8 +1,8 @@
 import AppIntents
 
 struct ActivatePresetIntent: AppIntent {
-    static var title: LocalizedStringResource = "Activate Preset"
-    static var description: IntentDescription = "Switch monitors to a saved preset configuration"
+    static let title: LocalizedStringResource = "Activate Preset"
+    static let description: IntentDescription = "Switch monitors to a saved preset configuration"
 
     @Parameter(title: "Preset")
     var preset: PresetEntity

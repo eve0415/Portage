@@ -1,16 +1,16 @@
 import Foundation
 
-class GetMonitorInputCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
+nonisolated class GetMonitorInputCommand: MainActorScriptCommand {
+    @MainActor override func perform() {
         guard let monitorQuery = directParameter as? String else {
             scriptErrorNumber = errOSAScriptError
             scriptErrorString = "Missing monitor name or UUID"
-            return nil
+            return
         }
 
         suspendExecution()
 
-        Task { @MainActor in
+        Task {
             let service = AppEnvironment.shared.automationService
             do {
                 let info = try await service.getMonitorInput(query: monitorQuery)
@@ -27,7 +27,5 @@ class GetMonitorInputCommand: NSScriptCommand {
                 self.resumeExecution(withResult: nil)
             }
         }
-
-        return nil
     }
 }

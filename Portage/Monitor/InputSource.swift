@@ -2,7 +2,7 @@ import Foundation
 
 let VCP_INPUT_SOURCE: UInt8 = 0x60
 
-struct InputMapping: Codable, Identifiable, Sendable, Hashable {
+nonisolated struct InputMapping: Codable, Identifiable, Sendable, Hashable {
     let id: UUID
     var ddcValue: UInt16
     var label: String
@@ -14,14 +14,14 @@ struct InputMapping: Codable, Identifiable, Sendable, Hashable {
     }
 }
 
-enum KnownManufacturer: String, CaseIterable, Sendable {
+nonisolated enum KnownManufacturer: String, CaseIterable, Sendable {
     case msi = "MSI"
     case benQ = "BNQ"
     case dell = "DEL"
     case lg = "GSM"
 }
 
-enum ManufacturerInputTable {
+nonisolated enum ManufacturerInputTable {
     static let defaults: [KnownManufacturer: [InputMapping]] = [
         .msi: [
             InputMapping(ddcValue: 5, label: "HDMI-1"),

@@ -1,10 +1,10 @@
 import Foundation
 
-class ListMonitorsCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
+nonisolated class ListMonitorsCommand: MainActorScriptCommand {
+    @MainActor override func perform() {
         suspendExecution()
 
-        Task { @MainActor in
+        Task {
             let service = AppEnvironment.shared.automationService
             let monitors = await service.listMonitors()
             let records = monitors.map { monitor -> [String: String] in
@@ -17,7 +17,5 @@ class ListMonitorsCommand: NSScriptCommand {
             }
             self.resumeExecution(withResult: records)
         }
-
-        return nil
     }
 }

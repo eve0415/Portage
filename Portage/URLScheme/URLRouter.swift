@@ -1,6 +1,6 @@
 import Foundation
 
-enum URLAction: Sendable, Equatable {
+nonisolated enum URLAction: Sendable, Equatable {
     case activatePreset(name: String?, id: String?)
     case switchInput(monitor: String, input: String)
     case listMonitors
@@ -8,7 +8,7 @@ enum URLAction: Sendable, Equatable {
     case unknown(path: String)
 }
 
-enum URLRouter {
+nonisolated enum URLRouter {
     static func parse(_ url: URL) -> URLAction? {
         guard url.scheme == "portage" else { return nil }
 

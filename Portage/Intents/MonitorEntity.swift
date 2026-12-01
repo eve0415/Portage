@@ -2,7 +2,7 @@ import AppIntents
 
 struct MonitorEntity: AppEntity {
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Monitor" }
-    static var defaultQuery = MonitorQuery()
+    static let defaultQuery = MonitorQuery()
 
     var id: String
     var name: String

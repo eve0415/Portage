@@ -1,5 +1,3 @@
-#pragma once
-
 #import <Foundation/Foundation.h>
 #import <IOKit/IOKitLib.h>
 #import <CoreGraphics/CoreGraphics.h>

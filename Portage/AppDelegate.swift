@@ -4,7 +4,6 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panelController: PanelController?
     private var hotkeyManager: HotkeyManager?
-    private var screenObserver: Any?
     private var refreshTask: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -28,17 +27,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         hotkeyManager = HotkeyManager(panelController: panel, presetStore: env.presetStore)
 
-        screenObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didChangeScreenParametersNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            self?.scheduleRefresh()
-        }
-
         Task {
             await env.monitorStore.discover()
         }
+    }
+
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        // Launch setup is skipped under XCTest; don't start discovery there either.
+        guard panelController != nil else { return }
+        scheduleRefresh()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

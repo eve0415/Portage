@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc.discovery")
+nonisolated private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc.discovery")
 
 final class LiveDDCService: DDCService, @unchecked Sendable {
     private var buses: [String: DisplayBus] = [:]
@@ -20,7 +20,7 @@ final class LiveDDCService: DDCService, @unchecked Sendable {
         var newBuses: [String: DisplayBus] = [:]
 
         for matched in matchedServices {
-            var details = matched.serviceDetails
+            let details = matched.serviceDetails
             guard matched.service != nil else {
                 logger.debug("Skipping service with nil IOAVService: \(details.productName, privacy: .public)")
                 continue
@@ -45,13 +45,15 @@ final class LiveDDCService: DDCService, @unchecked Sendable {
             // Health check: probe I2C to detect broken services early
             var probe = [UInt8](repeating: 0, count: 1)
             let probeResult = IOAVServiceReadI2C(matched.service, UInt32(ARM64_DDC_7BIT_ADDRESS), UInt32(ARM64_DDC_DATA_ADDRESS), &probe, 1)
+            logger.info("Matched display: \(details.productName, privacy: .public) (\(details.manufacturerID, privacy: .public)) uuid=\(details.edidUUID, privacy: .public) score=\(matched.matchScore) displayID=\(matched.displayID) ddc=\(probeResult == 0)")
             if probeResult != 0 {
                 logger.warning("IOAVService I2C unavailable for \(details.productName, privacy: .public) (error=\(probeResult)), skipping DDC for this display")
             } else {
-                let bus = DisplayBus(ioregService: details, info: info)
+                // Each IOAVService handle is handed to exactly one bus, which serializes all I/O on it.
+                nonisolated(unsafe) let service = matched.service
+                let bus = DisplayBus(service: service, info: info)
                 newBuses[info.edidUUID] = bus
             }
-            logger.info("Matched display: \(details.productName, privacy: .public) (\(details.manufacturerID, privacy: .public)) uuid=\(details.edidUUID, privacy: .public) score=\(matched.matchScore) displayID=\(matched.displayID) ddc=\(probeResult == 0)")
         }
 
         buses = newBuses

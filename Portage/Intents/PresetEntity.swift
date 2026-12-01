@@ -2,7 +2,7 @@ import AppIntents
 
 struct PresetEntity: AppEntity {
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Preset" }
-    static var defaultQuery = PresetQuery()
+    static let defaultQuery = PresetQuery()
 
     var id: UUID
     var name: String

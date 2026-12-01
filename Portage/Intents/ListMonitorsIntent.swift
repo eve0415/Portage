@@ -1,8 +1,8 @@
 import AppIntents
 
 struct ListMonitorsIntent: AppIntent {
-    static var title: LocalizedStringResource = "List Monitors"
-    static var description: IntentDescription = "List all connected monitors and their current inputs"
+    static let title: LocalizedStringResource = "List Monitors"
+    static let description: IntentDescription = "List all connected monitors and their current inputs"
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {

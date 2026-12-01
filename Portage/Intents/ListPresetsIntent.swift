@@ -1,8 +1,8 @@
 import AppIntents
 
 struct ListPresetsIntent: AppIntent {
-    static var title: LocalizedStringResource = "List Presets"
-    static var description: IntentDescription = "List all saved presets"
+    static let title: LocalizedStringResource = "List Presets"
+    static let description: IntentDescription = "List all saved presets"
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {

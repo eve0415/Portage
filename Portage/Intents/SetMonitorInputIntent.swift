@@ -1,8 +1,8 @@
 import AppIntents
 
 struct SetMonitorInputIntent: AppIntent {
-    static var title: LocalizedStringResource = "Set Monitor Input"
-    static var description: IntentDescription = "Switch a specific monitor to a given input source"
+    static let title: LocalizedStringResource = "Set Monitor Input"
+    static let description: IntentDescription = "Switch a specific monitor to a given input source"
 
     @Parameter(title: "Monitor")
     var monitor: MonitorEntity

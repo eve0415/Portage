@@ -4,10 +4,10 @@ import Foundation
 import IOKit
 import os
 
-nonisolated(unsafe) private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc")
+nonisolated private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc")
 
-let ARM64_DDC_7BIT_ADDRESS: UInt8 = 0x37 // This works with DisplayPort devices
-let ARM64_DDC_DATA_ADDRESS: UInt8 = 0x51
+nonisolated let ARM64_DDC_7BIT_ADDRESS: UInt8 = 0x37 // This works with DisplayPort devices
+nonisolated let ARM64_DDC_DATA_ADDRESS: UInt8 = 0x51
 
 nonisolated public class AppleSiliconDDC: NSObject {
   #if arch(arm64)
@@ -273,7 +273,7 @@ nonisolated public class AppleSiliconDDC: NSObject {
   static public func getIoregServicesForMatching() -> [IOregService] {
     var serviceLocation = 0
     var ioregServicesForMatching: [IOregService] = []
-    let ioregRoot: io_registry_entry_t = IORegistryGetRootEntry(kIOMasterPortDefault)
+    let ioregRoot: io_registry_entry_t = IORegistryGetRootEntry(kIOMainPortDefault)
     defer {
       IOObjectRelease(ioregRoot)
     }

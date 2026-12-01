@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-nonisolated(unsafe) private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc.bus")
+nonisolated private let logger = Logger(subsystem: "net.eve0415.Portage", category: "ddc.bus")
 
 struct DDCRetryConfig: Sendable {
     let maxAttempts: Int
@@ -9,7 +9,7 @@ struct DDCRetryConfig: Sendable {
     let backoffMultiplier: Double
     let maxDelay: UInt32
 
-    nonisolated(unsafe) static let production = DDCRetryConfig(
+    nonisolated static let production = DDCRetryConfig(
         maxAttempts: 3,
         initialDelay: 200_000,
         backoffMultiplier: 1.5,
@@ -19,14 +19,14 @@ struct DDCRetryConfig: Sendable {
 
 actor DisplayBus {
     nonisolated let info: DDCDisplayInfo
-    private let ioregService: AppleSiliconDDC.IOregService
+    private let service: IOAVService?
     private let retryConfig: DDCRetryConfig
 
     init(
-        ioregService: AppleSiliconDDC.IOregService, info: DDCDisplayInfo,
+        service: IOAVService?, info: DDCDisplayInfo,
         retryConfig: DDCRetryConfig = .production
     ) {
-        self.ioregService = ioregService
+        self.service = service
         self.info = info
         self.retryConfig = retryConfig
     }
@@ -34,7 +34,7 @@ actor DisplayBus {
     func read(vcp: UInt8) throws -> (current: UInt16, max: UInt16) {
         var delay = retryConfig.initialDelay
         for attempt in 1...retryConfig.maxAttempts {
-            if let result = AppleSiliconDDC.read(service: ioregService.service, command: vcp) {
+            if let result = AppleSiliconDDC.read(service: service, command: vcp) {
                 if attempt > 1 {
                     logger.info("VCP 0x\(String(vcp, radix: 16)) read succeeded on backoff attempt \(attempt) for \(self.info.edidUUID, privacy: .public)")
                 }
@@ -50,7 +50,7 @@ actor DisplayBus {
     }
 
     func write(vcp: UInt8, value: UInt16) throws {
-        let ok = AppleSiliconDDC.write(service: ioregService.service, command: vcp, value: value)
+        let ok = AppleSiliconDDC.write(service: service, command: vcp, value: value)
         guard ok else {
             throw DDCError.writeFailed(vcp: vcp, value: value, monitor: info.edidUUID)
         }

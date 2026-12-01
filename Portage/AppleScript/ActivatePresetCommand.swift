@@ -1,16 +1,16 @@
 import Foundation
 
-class ActivatePresetCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
+nonisolated class ActivatePresetCommand: MainActorScriptCommand {
+    @MainActor override func perform() {
         guard let presetQuery = directParameter as? String else {
             scriptErrorNumber = errOSAScriptError
             scriptErrorString = "Missing preset name"
-            return nil
+            return
         }
 
         suspendExecution()
 
-        Task { @MainActor in
+        Task {
             let service = AppEnvironment.shared.automationService
             do {
                 let result = try await service.activatePreset(query: presetQuery)
@@ -21,7 +21,5 @@ class ActivatePresetCommand: NSScriptCommand {
                 self.resumeExecution(withResult: nil)
             }
         }
-
-        return nil
     }
 }

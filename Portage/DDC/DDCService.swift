@@ -28,7 +28,7 @@ enum DDCError: Error, Sendable, LocalizedError {
     }
 }
 
-struct DDCDisplayInfo: Sendable, Identifiable {
+nonisolated struct DDCDisplayInfo: Sendable, Identifiable {
     let edidUUID: String
     let productName: String
     let manufacturer: String

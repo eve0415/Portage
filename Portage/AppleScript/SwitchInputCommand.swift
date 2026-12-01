@@ -1,21 +1,21 @@
 import Foundation
 
-class SwitchInputCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
+nonisolated class SwitchInputCommand: MainActorScriptCommand {
+    @MainActor override func perform() {
         guard let monitorQuery = directParameter as? String else {
             scriptErrorNumber = errOSAScriptError
             scriptErrorString = "Missing monitor name or UUID"
-            return nil
+            return
         }
         guard let inputLabel = evaluatedArguments?["to"] as? String else {
             scriptErrorNumber = errOSAScriptError
             scriptErrorString = "Missing input label (use 'to' parameter)"
-            return nil
+            return
         }
 
         suspendExecution()
 
-        Task { @MainActor in
+        Task {
             let service = AppEnvironment.shared.automationService
             do {
                 let result = try await service.switchInput(
@@ -30,7 +30,5 @@ class SwitchInputCommand: NSScriptCommand {
                 self.resumeExecution(withResult: nil)
             }
         }
-
-        return nil
     }
 }

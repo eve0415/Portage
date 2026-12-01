@@ -1,10 +1,10 @@
 import Foundation
 
-class ListPresetsCommand: NSScriptCommand {
-    override func performDefaultImplementation() -> Any? {
+nonisolated class ListPresetsCommand: MainActorScriptCommand {
+    @MainActor override func perform() {
         suspendExecution()
 
-        Task { @MainActor in
+        Task {
             let service = AppEnvironment.shared.automationService
             let presets = service.listPresets()
             let records = presets.map { preset -> [String: String] in
@@ -15,7 +15,5 @@ class ListPresetsCommand: NSScriptCommand {
             }
             self.resumeExecution(withResult: records)
         }
-
-        return nil
     }
 }
