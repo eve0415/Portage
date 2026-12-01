@@ -27,21 +27,18 @@ struct MenuBarView: View {
             ForEach(monitorStore.monitors) { monitor in
                 Menu(monitor.displayName) {
                     ForEach(monitor.inputMappings) { mapping in
-                        Button {
-                            Task {
-                                try? await monitorStore.switchInput(
-                                    monitorID: monitor.edidUUID,
-                                    to: mapping.ddcValue
-                                )
-                            }
-                        } label: {
-                            HStack {
-                                Text(mapping.label)
-                                if monitor.currentInputValue == mapping.ddcValue {
-                                    Image(systemName: "checkmark")
+                        // A Toggle renders as a native menu checkmark; an Image in the label is treated as an icon.
+                        Toggle(mapping.label, isOn: Binding(
+                            get: { monitor.currentInputValue == mapping.ddcValue },
+                            set: { _ in
+                                Task {
+                                    try? await monitorStore.switchInput(
+                                        monitorID: monitor.edidUUID,
+                                        to: mapping.ddcValue
+                                    )
                                 }
                             }
-                        }
+                        ))
                     }
                 }
             }
